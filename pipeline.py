@@ -8,8 +8,8 @@ from pathlib import Path
 import numpy as np
 import torch
 from common import (load_config, public_config, fingerprint, atomic_json, set_seed, device_name,
-                    SentenceEncoder, DemoEncoder, LLMClient, DemoLLM)
-from data_processing import load_data, demo_data, save_splits, source_hash
+                    SentenceEncoder, LLMClient)
+from data_processing import load_data, save_splits, source_hash
 from memory import ExperienceMemory
 from text_processing import refine_texts
 from surrogate_model import GCN, train_gcn, FrozenEvaluator, evaluate_classifier
@@ -88,7 +88,7 @@ def _run(config, data, llm, encoder, directory):
     atomic_json(directory / 'selection.json', selection)
     save_memory(memory, directory / 'memory.jsonl')
     export_graph(data, records, features, edges, directory)
-    summary = {'dataset': config['data']['dataset'], 'demo': config.get('demo', False),
+    summary = {'dataset': config['data']['dataset'],
                'nodes': data.n, 'original_edges': len(data.edges), 'refined_edges': len(edges),
                'surrogate_training': training, 'operations_used': selection['operations_used'],
                'accepted_proposals': len(selection['accepted_nodes']), 'llm_usage': llm.usage(),
@@ -103,7 +103,7 @@ def _run(config, data, llm, encoder, directory):
     return summary
 
 
-def run_faircraft(config_path=None, *, dataset=None, output_dir=None, demo=False, prepare_only=False):
+def run_faircraft(config_path=None, *, dataset=None, output_dir=None, prepare_only=False):
 
 
 
@@ -119,14 +119,9 @@ def run_faircraft(config_path=None, *, dataset=None, output_dir=None, demo=False
         raise ValueError('Unknown dataset')
     if output_dir:
         cfg['output_dir'] = str(Path(output_dir).resolve())
-    cfg['demo'] = demo
-    if demo:
-        cfg['gcn'].update(epochs=12, patience=4)
-        cfg['device'] = 'cpu'
-        cfg['memory'].update(text_similarity_threshold=-1., topology_similarity_threshold=-1.)
     set_seed(cfg['seed'])
-    data = demo_data(cfg['seed']) if demo else load_data(cfg)
-    folder = 'demo' if demo else cfg['data']['dataset']
+    data = load_data(cfg)
+    folder = cfg['data']['dataset']
     directory = Path(cfg['output_dir']) / f'{folder}_seed{cfg["seed"]}'
     directory.mkdir(parents=True, exist_ok=True)
 
@@ -160,8 +155,8 @@ def run_faircraft(config_path=None, *, dataset=None, output_dir=None, demo=False
             atomic_json(directory / 'data_summary.json', result)
             return result
 
-        llm = DemoLLM() if demo else LLMClient(cfg['llm'], directory)
-        encoder = DemoEncoder() if demo else SentenceEncoder(cfg['encoder'], device_name(cfg['device']))
+        llm = LLMClient(cfg['llm'], directory)
+        encoder = SentenceEncoder(cfg['encoder'], device_name(cfg['device']))
         return _run(cfg, data, llm, encoder, directory)
 
 
@@ -170,12 +165,11 @@ def main():
     parser.add_argument('--config', default=str(Path(__file__).with_name('config.json')))
     parser.add_argument('--dataset', choices=['occupation', 'toy', 'clothing'])
     parser.add_argument('--output-dir')
-    parser.add_argument('--demo', action='store_true', help='Offline synthetic pipeline validation; no research results')
     parser.add_argument('--prepare-only', action='store_true', help='Load data/splits only, no LLM or encoder')
     args = parser.parse_args()
     logging.basicConfig(level=logging.INFO, format='%(asctime)s %(levelname)s %(message)s')
     result = run_faircraft(args.config, dataset=args.dataset, output_dir=args.output_dir,
-                          demo=args.demo, prepare_only=args.prepare_only)
+                          prepare_only=args.prepare_only)
     print(json.dumps(result, ensure_ascii=False, indent=2))
 
 

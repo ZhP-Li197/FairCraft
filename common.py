@@ -89,17 +89,6 @@ class SentenceEncoder:
                                  show_progress_bar=False).astype(np.float32)
 
 
-class DemoEncoder:
-
-    def encode(self, texts):
-        out = np.zeros((len(texts), 32), dtype=np.float32)
-        for i, text in enumerate(texts):
-            for token in re.findall(r'\w+', text.lower()):
-                b = hashlib.sha256(token.encode()).digest()
-                out[i, b[0] % 32] += 1 if b[1] % 2 else -1
-        return out / np.maximum(np.linalg.norm(out, axis=1, keepdims=True), 1e-12)
-
-
 def parse_object(text):
     text = text.strip()
     if text.startswith('```'):
@@ -172,26 +161,3 @@ class LLMClient:
             for k in ('prompt_tokens', 'completion_tokens'):
                 total[k] += record.get('usage', {}).get(k, 0) or 0
         return total
-
-
-class DemoLLM:
-
-    def ask(self, role, system, payload):
-        if role == 'diagnosis':
-            return {'C': ['preserve the stated activity'], 'B': ['group-associated expression'],
-                    'Z': [{'proposition': 'stated activity', 'probe': payload['text'],
-                           'assessment': 'retain task evidence'}]}
-        if role == 'planning':
-            return {'preservation': ['preserve all facts'], 'neutralization': ['do not invent facts']}
-        if role == 'generation':
-            return {'text': payload['text']}
-        if role == 'verification':
-            return {'q_pre': 0.95, 'q_neu': 0.85, 'feedback': []}
-        if role == 'topology':
-            return {'delete': [v['node'] for v in payload['delete_candidates'][:1]],
-                    'add': [v['node'] for v in payload['add_candidates'][:1]],
-                    'rationale': 'Scripted demo proposal; no semantic claim.'}
-        raise ValueError(role)
-
-    def usage(self):
-        return {'demo': True, 'api_requests': 0}

@@ -6,14 +6,12 @@ import numpy as np
 from common import atomic_json, json_text
 from text_processing import BASE
 
-TOPOLOGY = BASE + '''Propose task-supported graph edits using the target, ALL deletion and addition candidates,
-and prior experiences evaluated on the same original graph. Judge relationships, not mere lexical overlap.
-Consider both deletion and addition jointly. Delete only with evidence of weak task support and potentially
-bias-propagating similarity; add only with concrete task compatibility. Missing sensitive cues do not prove
-different demographic groups. Never infer protected labels. Allow either or both edit sets to be empty.
-Select only provided integer node IDs, never edit other edges. Do not mechanically copy prior node IDs.
-Schema: {"delete":[integer candidate node IDs], "add":[integer candidate node IDs],
-"rationale":"brief evidence-based joint rationale"}. No extra LLM deliberation calls are permitted.
+TOPOLOGY = BASE + '''You are the Topology Editing Agent. Generate one joint edge-edit proposal for the target.
+Each node record contains an integer node ID, refined text, task-relevant content C, and diagnosed sensitive-associated cues B. Evaluate the target against every supplied deletion and addition candidate using concrete task propositions and compatibility, not lexical overlap or shared cues alone.
+Consider deletions and additions jointly. Delete only with evidence of weak task-relevant connectivity and potentially bias-propagating cue similarity. Add only with concrete task-compatible evidence. Do not force equal counts. Candidate membership is screening, not proof of benefit. Missing cues do not establish different demographic groups; never infer hidden task or sensitive labels.
+Consult beneficial and unfavorable historical proposals. Interpret their task-loss and fairness-loss changes relative to the same original graph A0. Feedback evaluates the joint proposal, not an individual edge. Transfer applicable patterns without copying historical IDs.
+Select deletion IDs only from delete_candidates and addition IDs only from add_candidates, using unique integer IDs. Do not propose self-loops, edges between other nodes, or text changes. Either set may be empty when evidence is insufficient. Return one proposal only; do not call other agents, simulate surrogate scores, or guarantee fairness improvements. The frozen surrogate and external budget selector evaluate the proposal, with earlier proposals leaving A0 unchanged during generation.
+Schema: {"delete":[],"add":[],"rationale":"concise evidence-based joint rationale, or why no edit is supported"}.
 '''
 
 

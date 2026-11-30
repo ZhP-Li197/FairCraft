@@ -132,17 +132,6 @@ def load_data(config):
                      **{k: np.array(v, dtype=np.int64) for k, v in split.items()})
 
 
-def demo_data(seed=20):
-    n = 24
-    ids = [f'demo-{i}' for i in range(n)]
-    texts = [f'I work on {"software programming" if i % 2 else "sales marketing"} project {i}.' for i in range(n)]
-    edges = {tuple(sorted((i, (i + d) % n))) for i in range(n) for d in (1, 2)}
-    splits = make_splits(n, {'train_ratio': .5, 'val_ratio': .25, 'sensitive_train_count': 12}, seed)
-    return GraphData(ids, texts, np.array([i % 2 for i in range(n)]),
-                     np.array([(i // 2) % 2 for i in range(n)]), edges,
-                     **{k: np.array(v, dtype=np.int64) for k, v in splits.items()})
-
-
 def save_splits(data, path):
     atomic_json(path, {'ids': data.ids, **{k: getattr(data, k).tolist()
                                         for k in ('train', 'val', 'test', 'sensitive_train')}})
